@@ -75,6 +75,7 @@ const players = [
     }
 ];
 
+// Fan-created basketball players
 const fanHoopers = [
     {
         _id: 1,
@@ -92,6 +93,7 @@ const fanHoopers = [
     }
 ];
 
+// Joi validation
 const hooperSchema = Joi.object({
     name: Joi.string().trim().min(2).max(30).required(),
 
@@ -112,7 +114,7 @@ const hooperSchema = Joi.object({
     team: Joi.string().trim().min(2).max(50).required()
 });
 
-// API endpoint
+// GET all NBA players
 app.get("/api/players", (req, res) => {
     res.json(players);
 });
@@ -148,7 +150,65 @@ app.post("/api/fanhoopers", (req, res) => {
     });
 });
 
+app.put("/api/fanhoopers/:id", (req, res) => {
+    const id = Number(req.params.id);
 
+    const hooper = fanHoopers.find(
+        (hooper) => hooper._id === id
+    );
+
+    if (!hooper) {
+        return res.status(404).json({
+            success: false,
+            message: "Fan hooper not found."
+        });
+    }
+
+    const { error, value } = hooperSchema.validate(req.body, {
+        abortEarly: false
+    });
+
+    if (error) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid player information.",
+            errors: error.details.map((detail) => detail.message)
+        });
+    }
+
+    Object.assign(hooper, value);
+
+    return res.status(200).json({
+        success: true,
+        message: "Fan hooper updated successfully!",
+        hooper: hooper
+    });
+});
+
+app.delete("/api/fanhoopers/:id", (req, res) => {
+    const id = Number(req.params.id);
+
+    const index = fanHoopers.findIndex(
+        (hooper) => hooper._id === id
+    );
+
+    if (index === -1) {
+        return res.status(404).json({
+            success: false,
+            message: "Fan hooper not found."
+        });
+    }
+
+    const deletedHooper = fanHoopers.splice(index, 1)[0];
+
+    return res.status(200).json({
+        success: true,
+        message: "Fan hooper deleted successfully!",
+        hooper: deletedHooper
+    });
+});
+
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
 });
